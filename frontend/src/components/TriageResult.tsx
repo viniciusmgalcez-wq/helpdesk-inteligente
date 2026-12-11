@@ -53,6 +53,17 @@ export function TriageResultCard({ result, opening, opened, onOpenTicket, onRese
           <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{result.summary}</p>
         </div>
 
+        <div className="mt-5 rounded-xl border border-violet-500/20 bg-violet-500/5 p-4">
+          <dt className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-violet-300">
+            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M7 4a3 3 0 1 1 6 0v1h2a1 1 0 0 1 1 1v3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a1 1 0 0 1 1-1h2V4Zm2 1h2V4a1 1 0 1 0-2 0v1Zm-5 9.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1.5Z" />
+            </svg>
+            Encaminhado para a equipe
+          </dt>
+          <p className="mt-2 text-sm font-semibold text-violet-100">{result.team}</p>
+          <p className="mt-0.5 text-xs text-violet-200/70">{result.team_description}</p>
+        </div>
+
         <div className="mt-5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
           <dt className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-emerald-400">
             <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">

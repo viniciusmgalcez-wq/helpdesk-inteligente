@@ -33,4 +33,5 @@ O JSON de triagem é o contrato central do sistema. Ele existe em três lugares 
   - `medium`: degradação com alternativa (workaround) ou equipamento secundário.
   - `low`: dúvidas, pedidos de melhoria, itens sem pressa.
 - O fallback heurístico (`HeuristicTriage`) deve devolver exatamente o mesmo schema, com `model = "heuristic-fallback"`.
+- O campo `team` **não vem da IA**: é roteado deterministicamente por `categoria` em `backend/app/routing.py` (`route_ticket`). Não adicione `team` ao `TRIAGE_SCHEMA`.
 - Ao mudar o schema, rode `pytest backend/ -v` e `npm run build` no frontend.

@@ -31,6 +31,7 @@ class Ticket(Base):
     equipment: Mapped[str] = mapped_column(String(255), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     suggested_solution: Mapped[str] = mapped_column(Text, nullable=False)
+    team: Mapped[str] = mapped_column(String(128), nullable=False, default="")
     confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     model: Mapped[str] = mapped_column(String(128), nullable=False, default="")
     status: Mapped[TicketStatus] = mapped_column(

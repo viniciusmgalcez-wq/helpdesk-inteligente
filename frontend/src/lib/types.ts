@@ -16,6 +16,8 @@ export interface TriageResult {
   suggested_solution: string;
   confidence: number;
   model: string;
+  team: string;
+  team_description: string;
 }
 
 export interface Ticket {
@@ -26,6 +28,7 @@ export interface Ticket {
   equipment: string;
   summary: string;
   suggested_solution: string;
+  team: string;
   confidence: number;
   model: string;
   status: TicketStatus;

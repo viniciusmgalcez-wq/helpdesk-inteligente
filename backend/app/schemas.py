@@ -17,6 +17,8 @@ class TriageResponse(BaseModel):
     suggested_solution: str
     confidence: float
     model: str
+    team: str
+    team_description: str
 
 
 class TicketCreate(BaseModel):
@@ -28,6 +30,7 @@ class TicketCreate(BaseModel):
     suggested_solution: str
     confidence: float = Field(ge=0.0, le=1.0)
     model: str = ""
+    team: str = ""
 
 
 class TicketStatusUpdate(BaseModel):
@@ -42,6 +45,7 @@ class TicketOut(BaseModel):
     equipment: str
     summary: str
     suggested_solution: str
+    team: str
     confidence: float
     model: str
     status: str

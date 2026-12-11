@@ -24,7 +24,9 @@ Classifica um chamado em texto livre. Não persiste nada.
   "summary": "Impressora travada com LED vermelho piscando, sem resposta a comandos de impressão.",
   "suggested_solution": "Desligue a impressora da tomada por 30 segundos e ligue novamente. Se o LED continuar vermelho, verifique atolamento de papel na bandeja traseira.",
   "confidence": 0.87,
-  "model": "nvidia/nemotron-3.5-lightning"
+  "model": "nvidia/nemotron-3.5-lightning",
+  "team": "Infraestrutura — Suporte de Hardware",
+  "team_description": "Manutenção e troca de equipamentos físicos"
 }
 ```
 
@@ -34,6 +36,7 @@ Campos:
 - `category`: `hardware` | `software` | `rede` | `acesso` | `outros`
 - `confidence`: 0.0–1.0
 - `model`: modelo usado (`"heuristic-fallback"` quando a IA não foi acionada)
+- `team` / `team_description`: equipe responsável, roteada **deterministicamente** pela categoria (`backend/app/routing.py`) — não vem da IA, logo nunca é alucinado
 
 **Erros**: `422` descrição vazia ou muito curta (< 10 caracteres).
 
@@ -51,9 +54,12 @@ Abre um ticket a partir de uma triagem.
   "equipment": "Impressora do 3º andar",
   "summary": "Impressora travada...",
   "suggested_solution": "Desligue da tomada por 30s...",
-  "confidence": 0.87
+  "confidence": 0.87,
+  "team": ""
 }
 ```
+
+`team` é opcional: vazio → o backend roteia pela categoria; preenchido → usa o valor enviado.
 
 **Response 201** — ticket completo:
 

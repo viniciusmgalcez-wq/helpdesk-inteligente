@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
 from app.models import Ticket, TicketStatus, Urgency
+from app.routing import route_ticket
 from app.schemas import TicketCreate, TicketOut, TicketStatusUpdate, TriageRequest, TriageResponse
 from app.triage import triage as run_triage
 
@@ -15,12 +16,16 @@ router = APIRouter(prefix="/api", tags=["helpdesk"])
 @router.post("/triage", response_model=TriageResponse)
 async def classify_ticket(body: TriageRequest) -> TriageResponse:
     result = await run_triage(body.description)
-    return TriageResponse(**result.model_dump())
+    team = route_ticket(result.category)
+    return TriageResponse(**result.model_dump(), team=team.name, team_description=team.description)
 
 
 @router.post("/tickets", response_model=TicketOut, status_code=201)
 async def create_ticket(body: TicketCreate, db: AsyncSession = Depends(get_db)) -> Ticket:
-    ticket = Ticket(**body.model_dump())
+    data = body.model_dump()
+    if not data.get("team"):
+        data["team"] = route_ticket(body.category).name
+    ticket = Ticket(**data)
     db.add(ticket)
     await db.commit()
     await db.refresh(ticket)

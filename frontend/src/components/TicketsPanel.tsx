@@ -99,6 +99,11 @@ export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
             <p className="mt-3 text-sm leading-relaxed text-slate-200">{t.summary}</p>
             <p className="mt-2 text-xs text-slate-500">
               Equipamento: <span className="text-slate-300">{t.equipment}</span>
+              {t.team && (
+                <>
+                  {" · "}Equipe: <span className="text-violet-300">{t.team}</span>
+                </>
+              )}
             </p>
             <details className="mt-3">
               <summary className="cursor-pointer text-xs font-medium text-indigo-400 hover:text-indigo-300">

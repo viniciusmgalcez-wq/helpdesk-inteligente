@@ -34,6 +34,23 @@ Sem structured outputs, integrar LLM em pipeline de dados significa: `json.loads
 - O schema é a **fonte única de verdade**: o mesmo objeto Python (`TRIAGE_SCHEMA` + `TriageResult`) define o contrato entre IA, backend e frontend.
 - Mudanças de modelo não afetam o contrato — só o prompt.
 
+## Roteamento para equipes
+
+O roteamento é **determinístico** (`backend/app/routing.py`): a categoria classificada
+pela IA mapeia para uma equipe fixa — nunca pela IA, então não há alucinação e a regra
+é auditável.
+
+| Categoria | Equipe |
+|---|---|
+| `hardware` | Infraestrutura — Suporte de Hardware |
+| `rede` | Infraestrutura — Equipe de Rede |
+| `software` | Aplicações — Suporte N2 |
+| `acesso` | Suporte N1 — Acessos e Permissões |
+| `outros` | Suporte N1 — Geral |
+
+A equipe aparece no resultado da triagem (`team`, `team_description`) e é persistida na
+coluna `tickets.team` na abertura do ticket.
+
 ## Modelo de dados
 
 `tickets`
@@ -47,6 +64,7 @@ Sem structured outputs, integrar LLM em pipeline de dados significa: `json.loads
 | equipment | String | equipamento afetado |
 | summary | Text | resumo gerado pela IA |
 | suggested_solution | Text | sugestão imediata |
+| team | String | equipe responsável (roteamento determinístico por categoria) |
 | confidence | Float | confiança da classificação (0–1) |
 | status | Enum | open / in_progress / resolved |
 | created_at | DateTime | timestamp |

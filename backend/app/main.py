@@ -2,16 +2,46 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.config import get_settings
 from app.db import Base, engine
 from app.routers import helpdesk
 
 
+async def _ensure_team_column() -> None:
+    """Migração leve: adiciona tickets.team e preenche tickets antigos pela categoria."""
+    if engine.dialect.name == "postgresql":
+        stmt = "ALTER TABLE tickets ADD COLUMN IF NOT EXISTS team VARCHAR(128) NOT NULL DEFAULT ''"
+        async with engine.begin() as conn:
+            await conn.execute(text(stmt))
+    else:
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(
+                    text("ALTER TABLE tickets ADD COLUMN team VARCHAR(128) NOT NULL DEFAULT ''")
+                )
+        except Exception:
+            pass  # coluna já existe
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE tickets SET team = CASE category"
+                " WHEN 'hardware' THEN 'Infraestrutura — Suporte de Hardware'"
+                " WHEN 'rede' THEN 'Infraestrutura — Equipe de Rede'"
+                " WHEN 'software' THEN 'Aplicações — Suporte N2'"
+                " WHEN 'acesso' THEN 'Suporte N1 — Acessos e Permissões'"
+                " ELSE 'Suporte N1 — Geral' END"
+                " WHERE team = ''"
+            )
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    await _ensure_team_column()
     yield
 
 
