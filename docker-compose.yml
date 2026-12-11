@@ -15,5 +15,25 @@ services:
       timeout: 3s
       retries: 5
 
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://helpdesk:helpdesk@db:5432/helpdesk
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-nano-9b-v2}
+      CORS_ORIGINS: http://localhost:8080
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
 volumes:
   pgdata:

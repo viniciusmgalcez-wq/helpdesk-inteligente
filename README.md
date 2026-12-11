@@ -25,7 +25,19 @@ Projeto 2 — O usuário descreve o problema em texto livre; a IA classifica **u
 
 ## Como rodar
 
-### 1. Backend
+### Docker (stack completa — recomendado)
+
+Sobe tudo com um comando: PostgreSQL + API + frontend servido pelo nginx.
+
+```bash
+docker compose up -d --build
+```
+
+- Frontend: http://localhost:8080
+- API: http://localhost:8000/docs
+- Para usar a IA real, crie um arquivo `.env` na raiz com `OPENROUTER_API_KEY=sua-chave` antes de subir.
+
+### 1. Backend (local, sem Docker)
 
 ```bash
 cd backend

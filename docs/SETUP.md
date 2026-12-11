@@ -18,7 +18,33 @@
 
 ## Passo a passo
 
-### PostgreSQL via Docker
+### Docker (stack completa)
+
+```bash
+# opcional: habilita a IA real (Nemotron via OpenRouter)
+echo 'OPENROUTER_API_KEY=sua-chave' > .env
+
+docker compose up -d --build
+```
+
+Serviços: `db` (PostgreSQL 16), `api` (FastAPI na 8000), `web` (nginx na 8080 servindo o build do React e fazendo proxy de `/api` para a API).
+
+| URL | Descrição |
+|---|---|
+| http://localhost:8080 | Frontend |
+| http://localhost:8080/docs | Swagger da API (via proxy) |
+| http://localhost:8000 | API direta |
+
+Comandos úteis:
+
+```bash
+docker compose ps                    # status dos serviços
+docker compose logs -f api           # logs da API
+docker compose down                  # parar (mantém dados)
+docker compose down -v               # parar e apagar o volume do banco
+```
+
+### PostgreSQL via Docker (modo local do backend)
 
 ```bash
 docker compose up -d db
