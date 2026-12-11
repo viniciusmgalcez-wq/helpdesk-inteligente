@@ -24,7 +24,7 @@ Classifica um chamado em texto livre. Não persiste nada.
   "summary": "Impressora travada com LED vermelho piscando, sem resposta a comandos de impressão.",
   "suggested_solution": "Desligue a impressora da tomada por 30 segundos e ligue novamente. Se o LED continuar vermelho, verifique atolamento de papel na bandeja traseira.",
   "confidence": 0.87,
-  "model": "nvidia/nemotron-nano-9b-v2"
+  "model": "nvidia/nemotron-3.5-lightning"
 }
 ```
 

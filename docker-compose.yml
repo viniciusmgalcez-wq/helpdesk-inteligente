@@ -20,7 +20,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://helpdesk:helpdesk@db:5432/helpdesk
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-nano-9b-v2}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning}
       CORS_ORIGINS: http://localhost:8080
     ports:
       - "8000:8000"

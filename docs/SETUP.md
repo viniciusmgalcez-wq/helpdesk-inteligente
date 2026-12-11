@@ -12,7 +12,7 @@
 | Variável | Obrigatória | Padrão | Descrição |
 |---|---|---|---|
 | `OPENROUTER_API_KEY` | não | — | chave da OpenRouter; ausente = modo heurístico |
-| `OPENROUTER_MODEL` | não | `nvidia/nemotron-nano-9b-v2` | modelo Nemotron na OpenRouter |
+| `OPENROUTER_MODEL` | não | `nvidia/nemotron-3.5-lightning` | modelo Nemotron na OpenRouter (use uma variante paga — as `:free` não suportam `json_schema`) |
 | `DATABASE_URL` | não | `sqlite+aiosqlite:///./helpdesk.db` | use `postgresql+asyncpg://helpdesk:helpdesk@localhost:5432/helpdesk` com Docker |
 | `CORS_ORIGINS` | não | `http://localhost:5173` | origens liberadas, separadas por vírgula |
 
