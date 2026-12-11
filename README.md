@@ -1,5 +1,7 @@
 # Helpdesk Inteligente — Triagem e Roteamento Automático de Chamados
 
+[![CI](https://github.com/viniciusmgalcez-wq/helpdesk-inteligente/actions/workflows/ci.yml/badge.svg)](https://github.com/viniciusmgalcez-wq/helpdesk-inteligente/actions/workflows/ci.yml)
+
 Projeto 2 — O usuário descreve o problema em texto livre; a IA classifica **urgência** e **categoria**, extrai o **equipamento afetado** em JSON e **sugere uma solução imediata** antes de abrir o ticket.
 
 ## Destaque técnico
