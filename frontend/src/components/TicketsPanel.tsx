@@ -15,12 +15,14 @@ export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [urgencyFilter, setUrgencyFilter] = useState<string>("all");
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     setError(null);
     try {
       setTickets(await listTickets());
+      setUpdatedAt(new Date());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao carregar tickets");
     } finally {
@@ -30,7 +32,15 @@ export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
 
   useEffect(() => {
     void load();
+    // Polling: atualiza a lista a cada 5s enquanto a aba estiver visível.
+    const id = setInterval(() => {
+      if (!document.hidden) void load(false);
+    }, 5000);
+    return () => clearInterval(id);
   }, [load, refreshKey]);
+
+  const counts = { open: 0, in_progress: 0, resolved: 0 };
+  for (const t of tickets) counts[t.status]++;
 
   async function changeStatus(ticket: Ticket, status: Ticket["status"]) {
     setTickets((ts) => ts.map((t) => (t.id === ticket.id ? { ...t, status } : t)));
@@ -47,7 +57,14 @@ export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
   return (
     <div className="animate-fade-up rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-indigo-950/40 backdrop-blur-sm sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-white">Tickets abertos</h2>
+        <div>
+          <h2 className="text-lg font-semibold text-white">Tickets abertos</h2>
+          <p className="text-xs text-slate-500">
+            {updatedAt
+              ? `Atualizado às ${updatedAt.toLocaleTimeString("pt-BR")} · atualiza a cada 5s`
+              : "Atualiza a cada 5s"}
+          </p>
+        </div>
         <div className="flex items-center gap-1 rounded-full border border-white/10 bg-slate-900/60 p-1">
           {["all", "critical", "high", "medium", "low"].map((u) => (
             <button
@@ -63,6 +80,24 @@ export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-3 gap-3">
+        {(
+          [
+            ["open", "Abertos"],
+            ["in_progress", "Em andamento"],
+            ["resolved", "Resolvidos"],
+          ] as const
+        ).map(([status, label]) => (
+          <div
+            key={status}
+            className="rounded-xl border border-white/10 bg-slate-900/50 p-4 text-center"
+          >
+            <p className="text-2xl font-bold text-white">{counts[status]}</p>
+            <p className="mt-0.5 text-xs font-medium text-slate-400">{label}</p>
+          </div>
+        ))}
       </div>
 
       {loading && <p className="mt-8 text-center text-sm text-slate-400">Carregando tickets...</p>}
