@@ -18,6 +18,8 @@ export interface TriageResult {
   model: string;
   team: string;
   team_description: string;
+  /** HMAC do rascunho — obrigatório para abrir o ticket sem adulterar a triagem. */
+  draft_token: string;
 }
 
 export interface Ticket {

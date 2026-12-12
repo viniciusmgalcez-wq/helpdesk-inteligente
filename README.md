@@ -25,19 +25,26 @@ Projeto 2 — O usuário descreve o problema em texto livre; a IA classifica **u
 - **Painel de tickets**: lista de chamados abertos com filtros visuais por urgência e categoria.
 - **Modo demo**: sem `OPENROUTER_API_KEY`, o backend usa um triador heurístico local — toda a UI continua funcional.
 
+## Segurança (v1.0.1+)
+
+- API autenticada por `HELPDESK_API_KEY` (`X-API-Key` / Bearer)
+- Criação de ticket exige `draft_token` HMAC da triagem (impede forjar urgência/equipe)
+- Rate limit por chave/IP; ports Docker só em `127.0.0.1`
+- `/docs` desligado por padrão; headers de segurança no nginx; containers não-root
+- Saída da IA tratada como texto não confiável (limites + prompt endurecido)
+
 ## Como rodar
 
 ### Docker (stack completa — recomendado)
 
-Sobe tudo com um comando: PostgreSQL + API + frontend servido pelo nginx.
-
 ```bash
+cp .env.example .env
+# defina HELPDESK_API_KEY, POSTGRES_PASSWORD e (opcional) OPENROUTER_API_KEY
 docker compose up -d --build
 ```
 
-- Frontend: http://localhost:8080
-- API: http://localhost:8000/docs
-- Para usar a IA real, crie um arquivo `.env` na raiz com `OPENROUTER_API_KEY=sua-chave` antes de subir.
+- Frontend: http://127.0.0.1:8080 (informe a API key na tela de acesso)
+- API: http://127.0.0.1:8000 (exige a mesma key; `/docs` só com `ENABLE_DOCS=true`)
 
 ### 1. Backend (local, sem Docker)
 
@@ -45,11 +52,9 @@ docker compose up -d --build
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # opcional: preencha OPENROUTER_API_KEY
+cp .env.example .env   # HELPDESK_API_KEY obrigatória; OPENROUTER_API_KEY opcional
 uvicorn app.main:app --reload --port 8000
 ```
-
-Documentação interativa: http://localhost:8000/docs
 
 ### 2. Frontend
 
@@ -59,16 +64,16 @@ npm install
 npm run dev
 ```
 
-Acesse http://localhost:5173
+Acesse http://localhost:5173 e cole a `HELPDESK_API_KEY`.
 
-### 3. PostgreSQL (opcional, produção)
+### 3. PostgreSQL (opcional)
 
 ```bash
 docker compose up -d db
-# no backend/.env: DATABASE_URL=postgresql+asyncpg://helpdesk:helpdesk@localhost:5432/helpdesk
+# DATABASE_URL=postgresql+asyncpg://helpdesk:$POSTGRES_PASSWORD@localhost:5432/helpdesk
 ```
 
-Sem `DATABASE_URL`, o backend usa SQLite local (`./helpdesk.db`) — zero configuração para demonstrar.
+Sem `DATABASE_URL`, o backend usa SQLite local (`./helpdesk.db`).
 
 ## Estrutura
 

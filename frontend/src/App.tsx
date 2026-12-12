@@ -1,15 +1,17 @@
 import { useState } from "react";
 
 import { AnalyzingSteps } from "./components/AnalyzingSteps";
+import { ApiKeyGate } from "./components/ApiKeyGate";
 import { TicketsPanel } from "./components/TicketsPanel";
 import { TriageForm } from "./components/TriageForm";
 import { TriageResultCard } from "./components/TriageResult";
-import { classifyTicket, openTicket } from "./lib/api";
+import { ApiError, classifyTicket, clearApiKey, getApiKey, openTicket } from "./lib/api";
 import type { TriageResult } from "./lib/types";
 
 type Phase = "idle" | "analyzing" | "result";
 
 export default function App() {
+  const [authed, setAuthed] = useState(() => Boolean(getApiKey()));
   const [view, setView] = useState<"triage" | "tickets">("triage");
   const [phase, setPhase] = useState<Phase>("idle");
   const [description, setDescription] = useState("");
@@ -18,6 +20,16 @@ export default function App() {
   const [opening, setOpening] = useState(false);
   const [opened, setOpened] = useState(false);
   const [ticketsKey, setTicketsKey] = useState(0);
+
+  function handleAuthError(e: unknown) {
+    if (e instanceof ApiError && e.status === 401) {
+      clearApiKey();
+      setAuthed(false);
+      setError("Sessão expirada ou chave inválida. Entre novamente.");
+      return;
+    }
+    setError(e instanceof Error ? e.message : "Erro inesperado");
+  }
 
   async function handleClassify(text: string) {
     setDescription(text);
@@ -30,7 +42,7 @@ export default function App() {
       setResult(r);
       setPhase("result");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro inesperado na triagem");
+      handleAuthError(e);
       setPhase("idle");
     }
   }
@@ -43,10 +55,15 @@ export default function App() {
       setOpened(true);
       setTicketsKey((k) => k + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao abrir o ticket");
+      handleAuthError(e);
     } finally {
       setOpening(false);
     }
+  }
+
+  function logout() {
+    clearApiKey();
+    setAuthed(false);
   }
 
   function reset() {
@@ -73,31 +90,43 @@ export default function App() {
               <p className="text-xs text-slate-400">Triagem e roteamento automático de chamados</p>
             </div>
           </div>
-          <nav className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1">
-            {(
-              [
-                ["triage", "Nova triagem"],
-                ["tickets", "Tickets"],
-              ] as const
-            ).map(([key, label]) => (
+          {authed && (
+            <div className="flex items-center gap-2">
+              <nav className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1">
+                {(
+                  [
+                    ["triage", "Nova triagem"],
+                    ["tickets", "Tickets"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setView(key)}
+                    className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                      view === key
+                        ? "bg-indigo-500/30 text-indigo-100"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
               <button
-                key={key}
-                onClick={() => setView(key)}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                  view === key
-                    ? "bg-indigo-500/30 text-indigo-100"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
+                onClick={logout}
+                className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition hover:border-rose-500/40 hover:text-rose-200"
               >
-                {label}
+                Sair
               </button>
-            ))}
-          </nav>
+            </div>
+          )}
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        {view === "triage" ? (
+        {!authed ? (
+          <ApiKeyGate onUnlocked={() => setAuthed(true)} />
+        ) : view === "triage" ? (
           <>
             <section className="mb-8 text-center">
               <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -136,7 +165,7 @@ export default function App() {
             )}
           </>
         ) : (
-          <TicketsPanel refreshKey={ticketsKey} />
+          <TicketsPanel refreshKey={ticketsKey} onAuthError={handleAuthError} />
         )}
       </main>
 

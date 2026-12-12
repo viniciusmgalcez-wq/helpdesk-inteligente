@@ -1,12 +1,20 @@
 # API
 
-Base URL: `http://localhost:8000/api`
+Base URL: `http://127.0.0.1:8000/api` (ou via nginx em `/api` na porta 8080).
 
-Docs interativas (Swagger): `http://localhost:8000/docs`
+Todas as rotas `/api/*` exigem autenticação:
+
+```
+X-API-Key: <HELPDESK_API_KEY>
+```
+
+(ou `Authorization: Bearer <HELPDESK_API_KEY>`).
+
+`/health` é público. OpenAPI (`/docs`) só com `ENABLE_DOCS=true`.
 
 ## POST /api/triage
 
-Classifica um chamado em texto livre. Não persiste nada.
+Classifica um chamado em texto livre. Não persiste nada. Rate limit: triagem/minuto.
 
 **Request**
 
@@ -21,28 +29,26 @@ Classifica um chamado em texto livre. Não persiste nada.
   "urgency": "medium",
   "category": "hardware",
   "equipment": "Impressora do 3º andar",
-  "summary": "Impressora travada com LED vermelho piscando, sem resposta a comandos de impressão.",
-  "suggested_solution": "Desligue a impressora da tomada por 30 segundos e ligue novamente. Se o LED continuar vermelho, verifique atolamento de papel na bandeja traseira.",
+  "summary": "Impressora travada com LED vermelho piscando.",
+  "suggested_solution": "Desligue a impressora da tomada por 30 segundos e ligue novamente.",
   "confidence": 0.87,
   "model": "nvidia/nemotron-3.5-lightning",
   "team": "Infraestrutura — Suporte de Hardware",
-  "team_description": "Manutenção e troca de equipamentos físicos"
+  "team_description": "Manutenção e troca de equipamentos físicos",
+  "draft_token": "a1b2c3..."
 }
 ```
 
-Campos:
+- `team` / `team_description`: roteados deterministicamente pela categoria (não vêm da IA)
+- `draft_token`: HMAC do rascunho — obrigatório em `POST /api/tickets`
 
-- `urgency`: `low` | `medium` | `high` | `critical`
-- `category`: `hardware` | `software` | `rede` | `acesso` | `outros`
-- `confidence`: 0.0–1.0
-- `model`: modelo usado (`"heuristic-fallback"` quando a IA não foi acionada)
-- `team` / `team_description`: equipe responsável, roteada **deterministicamente** pela categoria (`backend/app/routing.py`) — não vem da IA, logo nunca é alucinado
-
-**Erros**: `422` descrição vazia ou muito curta (< 10 caracteres).
+**Erros**: `401` sem key · `422` descrição inválida · `429` rate limit
 
 ## POST /api/tickets
 
-Abre um ticket a partir de uma triagem.
+Abre um ticket a partir de uma triagem **íntegra** (mesmo conteúdo + `draft_token`).
+
+A equipe é **sempre** recalculada no servidor; o cliente não escolhe fila.
 
 **Request**
 
@@ -55,43 +61,27 @@ Abre um ticket a partir de uma triagem.
   "summary": "Impressora travada...",
   "suggested_solution": "Desligue da tomada por 30s...",
   "confidence": 0.87,
-  "team": ""
+  "model": "nvidia/nemotron-3.5-lightning",
+  "draft_token": "a1b2c3..."
 }
 ```
 
-`team` é opcional: vazio → o backend roteia pela categoria; preenchido → usa o valor enviado.
+**Erros**: `403` token inválido/adulterado · `401` · `422` · `429`
 
-**Response 201** — ticket completo:
-
-```json
-{
-  "id": "3f8c2a1e-...",
-  "description": "...",
-  "urgency": "medium",
-  "category": "hardware",
-  "equipment": "Impressora do 3º andar",
-  "summary": "...",
-  "suggested_solution": "...",
-  "confidence": 0.87,
-  "status": "open",
-  "created_at": "2026-12-30T12:00:00Z"
-}
-```
+**Response 201** — ticket completo (`id`, `status`, `team`, `created_at`, …).
 
 ## GET /api/tickets
 
-Lista tickets, mais recentes primeiro. Query params opcionais: `urgency`, `category`, `status`, `limit` (padrão 50).
-
-**Response 200** — array de tickets (mesmo schema do POST).
+Lista tickets (mais recentes primeiro). Query: `urgency`, `category`, `status`, `limit` (1–200, padrão 50).
 
 ## GET /api/tickets/{id}
 
-Detalhe de um ticket. `404` se não existir.
+Detalhe. `404` se não existir.
 
 ## PATCH /api/tickets/{id}
 
-Atualiza o status do ticket: `{ "status": "in_progress" | "resolved" }`.
+`{ "status": "open" | "in_progress" | "resolved" }`
 
 ## GET /health
 
-`{ "status": "ok" }` — usado por monitoramento.
+`{ "status": "ok" }` — público, sem API key.

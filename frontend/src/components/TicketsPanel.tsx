@@ -10,7 +10,13 @@ const STATUS_OPTIONS: { value: Ticket["status"]; label: string }[] = [
   { value: "resolved", label: "Resolvido" },
 ];
 
-export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
+export function TicketsPanel({
+  refreshKey,
+  onAuthError,
+}: {
+  refreshKey: number;
+  onAuthError?: (e: unknown) => void;
+}) {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -24,11 +30,12 @@ export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
       setTickets(await listTickets());
       setUpdatedAt(new Date());
     } catch (e) {
+      onAuthError?.(e);
       setError(e instanceof Error ? e.message : "Erro ao carregar tickets");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onAuthError]);
 
   useEffect(() => {
     void load();
@@ -104,7 +111,7 @@ export function TicketsPanel({ refreshKey }: { refreshKey: number }) {
 
       {error && (
         <div className="mt-8 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
-          {error} — verifique se o backend está rodando em http://localhost:8000.
+          {error}
         </div>
       )}
 

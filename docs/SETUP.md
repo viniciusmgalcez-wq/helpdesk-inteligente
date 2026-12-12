@@ -4,71 +4,86 @@
 
 - Python 3.12+
 - Node.js 20+
-- Docker (opcional, para PostgreSQL)
+- Docker (opcional, para a stack completa)
 - Chave da OpenRouter (opcional — sem ela o app roda em modo heurístico)
+- `HELPDESK_API_KEY` (obrigatória para `/api/*`)
 
-## Variáveis de ambiente (`backend/.env`)
+## Variáveis de ambiente
+
+### Raiz (`.env` — Docker Compose)
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `HELPDESK_API_KEY` | sim | protege a API; informe-a na tela de login do frontend |
+| `POSTGRES_PASSWORD` | sim (Docker) | senha do Postgres (não use valor fraco em rede compartilhada) |
+| `OPENROUTER_API_KEY` | não | habilita Nemotron real |
+| `OPENROUTER_MODEL` | não | padrão `nvidia/nemotron-3.5-lightning` |
+| `ENABLE_DOCS` | não | `true` só para debug (`/docs` na API) |
+
+### Backend (`backend/.env` — modo local)
 
 | Variável | Obrigatória | Padrão | Descrição |
 |---|---|---|---|
-| `OPENROUTER_API_KEY` | não | — | chave da OpenRouter; ausente = modo heurístico |
-| `OPENROUTER_MODEL` | não | `nvidia/nemotron-3.5-lightning` | modelo Nemotron na OpenRouter (use uma variante paga — as `:free` não suportam `json_schema`) |
-| `DATABASE_URL` | não | `sqlite+aiosqlite:///./helpdesk.db` | use `postgresql+asyncpg://helpdesk:helpdesk@localhost:5432/helpdesk` com Docker |
-| `CORS_ORIGINS` | não | `http://localhost:5173` | origens liberadas, separadas por vírgula |
+| `HELPDESK_API_KEY` | sim | — | mesma chave usada no frontend |
+| `OPENROUTER_API_KEY` | não | — | ausente = modo heurístico |
+| `OPENROUTER_MODEL` | não | `nvidia/nemotron-3.5-lightning` | variantes `:free` não suportam `json_schema` |
+| `DATABASE_URL` | não | SQLite local | Postgres via compose |
+| `CORS_ORIGINS` | não | `http://localhost:5173,http://localhost:8080` | origens liberadas |
+| `ENABLE_DOCS` | não | `false` | OpenAPI UI |
+| `RATE_LIMIT_*_PER_MINUTE` | não | 10 / 30 / 120 | triagem / escrita / leitura |
+
+Gere a API key:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
 ## Passo a passo
 
 ### Docker (stack completa)
 
 ```bash
-# opcional: habilita a IA real (Nemotron via OpenRouter)
-echo 'OPENROUTER_API_KEY=sua-chave' > .env
+cp .env.example .env
+# edite HELPDESK_API_KEY, POSTGRES_PASSWORD e (opcional) OPENROUTER_API_KEY
 
 docker compose up -d --build
 ```
 
-Serviços: `db` (PostgreSQL 16), `api` (FastAPI na 8000), `web` (nginx na 8080 servindo o build do React e fazendo proxy de `/api` para a API).
+Portas só em loopback (`127.0.0.1`):
 
 | URL | Descrição |
 |---|---|
-| http://localhost:8080 | Frontend |
-| http://localhost:8080/docs | Swagger da API (via proxy) |
-| http://localhost:8000 | API direta |
-
-Comandos úteis:
+| http://127.0.0.1:8080 | Frontend (informe a `HELPDESK_API_KEY` na tela de acesso) |
+| http://127.0.0.1:8000 | API direta (também exige a key; `/docs` off por padrão) |
+| 127.0.0.1:5432 | Postgres (não exposto na LAN) |
 
 ```bash
-docker compose ps                    # status dos serviços
-docker compose logs -f api           # logs da API
-docker compose down                  # parar (mantém dados)
-docker compose down -v               # parar e apagar o volume do banco
+docker compose ps
+docker compose logs -f api
+docker compose down       # mantém dados
+docker compose down -v    # apaga o volume do banco
 ```
 
-### PostgreSQL via Docker (modo local do backend)
+Se mudar `POSTGRES_PASSWORD` depois do primeiro `up`, o volume antigo ainda tem a senha inicial — use `down -v` ou altere a senha no Postgres.
 
-```bash
-docker compose up -d db
-```
-
-### Backend
+### Backend local
 
 ```bash
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env   # preencha HELPDESK_API_KEY
 uvicorn app.main:app --reload --port 8000
 ```
-
-Teste rápido sem frontend:
 
 ```bash
 curl -s http://localhost:8000/api/triage \
   -H 'Content-Type: application/json' \
+  -H "X-API-Key: $HELPDESK_API_KEY" \
   -d '{"description":"Servidor de arquivos não responde e ninguém consegue acessar os relatórios"}'
 ```
 
-### Frontend
+### Frontend local
 
 ```bash
 cd frontend
@@ -76,19 +91,23 @@ npm install
 npm run dev
 ```
 
+Acesse http://localhost:5173 e cole a mesma `HELPDESK_API_KEY`.
+
 ## Testes do backend
 
 ```bash
-cd backend && source .venv/bin/activate
-pytest -v
+cd backend
+HELPDESK_API_KEY=test pytest -v
+ruff check app tests
+pip-audit -r requirements.txt
 ```
 
 ## Solução de problemas
 
-| Sintoma | Causa provável | Solução |
-|---|---|---|
-| `Connection refused` no frontend | backend não está na porta 8000 | suba o backend antes; confira `VITE_API_URL` se customizado |
-| Triagem sempre mostra "modo heurístico" | sem `OPENROUTER_API_KEY` no `.env` | preencha a chave e reinicie o uvicorn |
-| `401` do OpenRouter | chave inválida ou sem crédito | confira a chave em openrouter.ai/keys |
-| Erro de conexão com Postgres | container não subiu | `docker compose ps` e `docker compose logs db` |
-| `asyncpg` não instala | Python sem headers de build | use a versão binária: `pip install asyncpg --only-binary :all:` |
+| Sintoma | Causa provável |
+|---|---|
+| `401` / tela pede chave | `HELPDESK_API_KEY` ausente ou divergente entre `.env` e o navegador |
+| Compose falha no start | faltam `HELPDESK_API_KEY` ou `POSTGRES_PASSWORD` no `.env` da raiz |
+| API sem `/docs` | esperado — `ENABLE_DOCS=true` só para debug |
+| `429` | rate limit — aguarde ~1 minuto |
+| `403` ao criar ticket | `draft_token` inválido — refaça a triagem |

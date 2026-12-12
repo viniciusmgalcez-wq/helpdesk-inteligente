@@ -1,8 +1,8 @@
 """Testes do roteamento categoria → equipe."""
 
-import pytest
-
 from app.routing import DEFAULT_TEAM, TEAMS, route_ticket
+from app.security import sign_ticket_draft
+from app.triage import heuristic_triage
 
 
 class TestRouting:
@@ -27,20 +27,20 @@ class TestRouting:
 
 
 class TestTriageResponseRouting:
-    @pytest.mark.asyncio
-    async def test_triage_includes_team(self, monkeypatch):
-        from types import SimpleNamespace
-
-        from app.routers import helpdesk as helpdesk_module
-        from app.schemas import TriageRequest
-
-        monkeypatch.setattr(
-            "app.triage.get_settings",
-            lambda: SimpleNamespace(openrouter_api_key="", openrouter_model="test-model"),
+    def test_triage_includes_team(self):
+        description = "A impressora do 3 andar nao imprime e pisca luz vermelha"
+        result = heuristic_triage(description)
+        team = route_ticket(result.category)
+        assert team == TEAMS["hardware"]
+        assert result.model == "heuristic-fallback"
+        token = sign_ticket_draft(
+            description=description,
+            urgency=result.urgency,
+            category=result.category,
+            equipment=result.equipment,
+            summary=result.summary,
+            suggested_solution=result.suggested_solution,
+            confidence=result.confidence,
+            model=result.model,
         )
-        resp = await helpdesk_module.classify_ticket(
-            TriageRequest(description="A impressora do 3 andar nao imprime e pisca luz vermelha")
-        )
-        assert resp.team == TEAMS["hardware"].name
-        assert resp.team_description == TEAMS["hardware"].description
-        assert resp.model == "heuristic-fallback"
+        assert len(token) == 64

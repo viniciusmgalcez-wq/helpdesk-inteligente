@@ -3,10 +3,11 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: helpdesk
-      POSTGRES_PASSWORD: helpdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
       POSTGRES_DB: helpdesk
+    # Só loopback — não publica na LAN
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -18,22 +19,32 @@ services:
   api:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+asyncpg://helpdesk:helpdesk@db:5432/helpdesk
+      DATABASE_URL: postgresql+asyncpg://helpdesk:${POSTGRES_PASSWORD}@db:5432/helpdesk
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning}
-      CORS_ORIGINS: http://localhost:8080
+      HELPDESK_API_KEY: ${HELPDESK_API_KEY:?Defina HELPDESK_API_KEY no .env}
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
+      RATE_LIMIT_TRIAGE_PER_MINUTE: ${RATE_LIMIT_TRIAGE_PER_MINUTE:-10}
+      RATE_LIMIT_WRITE_PER_MINUTE: ${RATE_LIMIT_WRITE_PER_MINUTE:-30}
+      RATE_LIMIT_READ_PER_MINUTE: ${RATE_LIMIT_READ_PER_MINUTE:-120}
+    # API só na loopback (debug); o frontend usa a rede interna Docker
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
 
   web:
     build: ./frontend
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:8080"
     depends_on:
       - api
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   pgdata:

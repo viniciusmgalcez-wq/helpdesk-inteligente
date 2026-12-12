@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (ruff + pytest)
+    name: Backend (ruff + pytest + audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -22,16 +22,21 @@ jobs:
           cache-dependency-path: backend/requirements.txt
 
       - name: Instalar dependências
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: Lint (ruff)
         run: ruff check app tests
 
       - name: Testes (pytest)
+        env:
+          HELPDESK_API_KEY: ci-test-secret-key-not-for-prod
         run: pytest -v
 
+      - name: Auditoria de dependências (pip-audit)
+        run: pip-audit -r requirements.txt
+
   frontend:
-    name: Frontend (tsc + vite build)
+    name: Frontend (tsc + vite build + audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,7 +51,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Instalar dependências
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-fund
+
+      - name: Auditoria de dependências (npm audit)
+        run: npm audit --audit-level=high
 
       - name: Build (tsc -b && vite build)
         run: npm run build

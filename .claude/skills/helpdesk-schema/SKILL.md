@@ -23,6 +23,14 @@ O JSON de triagem é o contrato central do sistema. Ele existe em três lugares 
 | `suggested_solution` | string | solução imediata acionável que o usuário pode tentar antes do ticket |
 | `confidence` | number | 0.0–1.0 |
 
+Campos **fora** do schema da IA (só API/UI):
+
+| Campo | Origem |
+|---|---|
+| `team` / `team_description` | `route_ticket(category)` no servidor |
+| `draft_token` | HMAC do rascunho (`app/security.py`) — obrigatório em `POST /api/tickets` |
+| `model` | nome do modelo ou `heuristic-fallback` |
+
 ## Regras
 
 - `TRIAGE_SCHEMA` usa `strict: true` e `additionalProperties: false` em todos os objetos. Todo campo é `required`.
@@ -32,6 +40,8 @@ O JSON de triagem é o contrato central do sistema. Ele existe em três lugares 
   - `high`: bloqueio de trabalho de um usuário ou grupo, sem alternativa.
   - `medium`: degradação com alternativa (workaround) ou equipamento secundário.
   - `low`: dúvidas, pedidos de melhoria, itens sem pressa.
-- O fallback heurístico (`HeuristicTriage`) deve devolver exatamente o mesmo schema, com `model = "heuristic-fallback"`.
-- O campo `team` **não vem da IA**: é roteado deterministicamente por `categoria` em `backend/app/routing.py` (`route_ticket`). Não adicione `team` ao `TRIAGE_SCHEMA`.
-- Ao mudar o schema, rode `pytest backend/ -v` e `npm run build` no frontend.
+- O fallback heurístico deve devolver o mesmo schema, com `model = "heuristic-fallback"`.
+- O campo `team` **não vem da IA** nem do cliente: sempre `route_ticket` no servidor.
+- `POST /api/tickets` rejeita payload sem `draft_token` válido (anti-adulteração).
+- Limites de texto: equipment 255, summary 2000, suggested_solution 4000, description 4000.
+- Ao mudar o schema, rode `pytest` no backend e `npm run build` no frontend.

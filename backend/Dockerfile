@@ -2,10 +2,15 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser
+
 COPY requirements.txt .
+# Runtime only — deps de teste ficam em requirements-dev.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app ./app
+COPY --chown=appuser:appuser app ./app
+
+USER appuser
 
 EXPOSE 8000
 

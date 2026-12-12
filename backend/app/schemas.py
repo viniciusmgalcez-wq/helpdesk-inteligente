@@ -12,25 +12,28 @@ class TriageRequest(BaseModel):
 class TriageResponse(BaseModel):
     urgency: Literal["low", "medium", "high", "critical"]
     category: Literal["hardware", "software", "rede", "acesso", "outros"]
-    equipment: str
-    summary: str
-    suggested_solution: str
+    equipment: str = Field(max_length=255)
+    summary: str = Field(max_length=2000)
+    suggested_solution: str = Field(max_length=4000)
     confidence: float
-    model: str
-    team: str
-    team_description: str
+    model: str = Field(max_length=128)
+    team: str = Field(max_length=128)
+    team_description: str = Field(max_length=255)
+    draft_token: str
 
 
 class TicketCreate(BaseModel):
+    """Campos da triagem + token HMAC. A equipe é sempre recalculada no servidor."""
+
     description: str = Field(min_length=10, max_length=4000)
     urgency: Literal["low", "medium", "high", "critical"]
     category: Literal["hardware", "software", "rede", "acesso", "outros"]
-    equipment: str
-    summary: str
-    suggested_solution: str
+    equipment: str = Field(min_length=1, max_length=255)
+    summary: str = Field(min_length=1, max_length=2000)
+    suggested_solution: str = Field(min_length=1, max_length=4000)
     confidence: float = Field(ge=0.0, le=1.0)
-    model: str = ""
-    team: str = ""
+    model: str = Field(default="", max_length=128)
+    draft_token: str = Field(min_length=64, max_length=128)
 
 
 class TicketStatusUpdate(BaseModel):
