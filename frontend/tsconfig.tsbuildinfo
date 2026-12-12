@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/components/AnalyzingSteps.tsx","./src/components/Badges.tsx","./src/components/ConfidenceBar.tsx","./src/components/TicketsPanel.tsx","./src/components/TriageForm.tsx","./src/components/TriageResult.tsx","./src/lib/api.ts","./src/lib/types.ts"],"version":"5.9.3"}
